@@ -13,6 +13,13 @@
   import { readVCardFile } from './vcard';
 
   const app_name = 'QR Code Generator';
+  const symbol_names: Record<SymbolType, string> = {
+    qr: 'Standard QR Code',
+    micro: 'Micro QR Code',
+    data_matrix: 'Data Matrix',
+    pdf417: 'PDF417',
+    aztec: 'Aztec',
+  };
   let symbol_type: SymbolType = 'qr';
   let payload_type: PayloadType = 'url';
   let url = 'https://example.com';
@@ -70,6 +77,12 @@
   let preview_timer: ReturnType<typeof setTimeout> | undefined;
   let preview_controller: AbortController | undefined;
 
+  function is_additional_format(type: SymbolType): boolean {
+    return type !== 'qr' && type !== 'micro';
+  }
+
+  $: is_barcode = is_additional_format(symbol_type);
+
   function request_state(): Record<string, unknown> {
     const payload =
       payload_type === 'url'
@@ -100,8 +113,7 @@
       symbol_type,
       payload_type,
       payload,
-      error_correction,
-      module_style,
+      ...(is_barcode ? {} : { error_correction, module_style }),
       output_format,
       digital_scale,
       pdf: {
@@ -111,14 +123,16 @@
         symbol_size_mm: pdf_symbol_size_mm,
         caption: pdf_caption,
       },
-      visual: {
-        foreground,
-        background,
-        transparent,
-        border_type,
-        border_width,
-        border_caption: border_type === 'label' ? border_caption : '',
-      },
+      visual: is_barcode
+        ? undefined
+        : {
+            foreground,
+            background,
+            transparent,
+            border_type,
+            border_width,
+            border_caption: border_type === 'label' ? border_caption : '',
+          },
     };
   }
 
@@ -331,15 +345,20 @@
 
   function change_symbol_type(): void {
     symbol_notice = '';
+    if (is_additional_format(symbol_type) && payload_type !== 'url' && payload_type !== 'text') {
+      payload_type = 'url';
+      symbol_notice = 'Content type changed to Website URL.';
+    }
+    if (symbol_type !== 'qr' && logo_file) {
+      logo_file = null;
+      if (logo_input) logo_input.value = '';
+      const message = 'The logo was removed because logos require Standard QR.';
+      symbol_notice = symbol_notice ? `${symbol_notice} ${message}` : message;
+    }
     if (symbol_type === 'micro') {
       error_correction = 'auto';
       module_style = 'square';
-      if (logo_file) {
-        logo_file = null;
-        if (logo_input) logo_input.value = '';
-        symbol_notice = 'The logo was removed because Micro QR Codes do not support logos.';
-      }
-    } else if (error_correction === 'auto') {
+    } else if (symbol_type === 'qr' && error_correction === 'auto') {
       error_correction = 'M';
     }
     schedule_preview();
@@ -353,6 +372,13 @@
 
   async function download(): Promise<void> {
     if (!render_token || !validated_request || download_pending) return;
+    const prefix =
+      symbol_type === 'qr'
+        ? 'qrcode'
+        : symbol_type === 'micro'
+          ? 'micro-qrcode'
+          : symbol_type.replace('_', '-');
+    const filename = `${prefix}-${payload_type}.${output_format}`;
     download_pending = true;
     issue = '';
     const body = new FormData();
@@ -374,12 +400,11 @@
       const href = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = href;
-      const prefix = symbol_type === 'micro' ? 'micro-qrcode' : 'qrcode';
-      link.download = `${prefix}-${payload_type}.${output_format}`;
+      link.download = filename;
       link.click();
       URL.revokeObjectURL(href);
     } catch {
-      await announce_issue('Could not download the QR code. Check your connection and try again.');
+      await announce_issue('Could not download the code. Check your connection and try again.');
     } finally {
       download_pending = false;
     }
@@ -468,7 +493,7 @@
   />
 </svelte:head>
 
-<a class="skip-link" href="#generator-form">Skip to QR code settings</a>
+<a class="skip-link" href="#generator-form">Skip to code settings</a>
 
 <main>
   <header class="site-header">
@@ -498,14 +523,19 @@
         <legend>1. Content</legend>
         <label for="symbol-type">Code format</label>
         <select id="symbol-type" bind:value={symbol_type} on:change={change_symbol_type}>
-          <option value="qr">Standard QR Code</option>
-          <option value="micro">Micro QR Code</option>
+          {#each Object.entries(symbol_names) as [value, name] (value)}
+            <option {value}>{name}</option>
+          {/each}
         </select>
-        <span class="help">
-          Micro QR is intended for short content and uses a compact two-module quiet zone.
-        </span>
+        {#if symbol_type === 'micro'}
+          <span class="help">
+            Micro QR is intended for short content and uses a compact two-module quiet zone.
+          </span>
+        {:else if is_barcode}
+          <span class="help">This format supports website URLs and plain text.</span>
+        {/if}
         {#if symbol_notice}<span class="field-error" role="status">{symbol_notice}</span>{/if}
-        <label for="payload-type">QR content type</label>
+        <label for="payload-type">Content type</label>
         <select
           id="payload-type"
           aria-describedby={field_errors.payload_type ? 'payload-type-error' : undefined}
@@ -514,10 +544,10 @@
           on:change={schedule_preview}
         >
           <option value="url">Website URL</option>
-          <option value="geo">Location</option>
+          <option disabled={is_barcode} value="geo">Location</option>
           <option value="text">Plain text</option>
-          <option disabled={symbol_type === 'micro'} value="wifi">WiFi hotspot</option>
-          <option disabled={symbol_type === 'micro'} value="vcard">Digital business card</option>
+          <option disabled={symbol_type !== 'qr'} value="wifi">WiFi hotspot</option>
+          <option disabled={symbol_type !== 'qr'} value="vcard">Digital business card</option>
         </select>
         {#if field_errors.payload_type}<span id="payload-type-error" class="field-error"
             >{field_errors.payload_type}</span
@@ -827,7 +857,7 @@
         {/if}
       </fieldset>
 
-      <fieldset>
+      <fieldset hidden={is_barcode} disabled={is_barcode}>
         <legend>2. Appearance</legend>
         <div class="field-grid">
           <div>
@@ -976,7 +1006,7 @@
       </fieldset>
 
       <fieldset>
-        <legend>3. Export</legend>
+        <legend>{is_barcode ? '2' : '3'}. Export</legend>
         <label for="output-format">Download format</label>
         <select
           id="output-format"
@@ -1029,7 +1059,9 @@
               >
             </div>
             <div>
-              <label for="symbol-size">QR symbol size</label><select
+              <label for="symbol-size">
+                {is_barcode ? 'Longest symbol side' : 'QR symbol size'}
+              </label><select
                 id="symbol-size"
                 bind:value={pdf_symbol_size_mm}
                 on:change={schedule_preview}
@@ -1066,12 +1098,14 @@
             <strong>Preview unavailable</strong><span>{issue}</span>
           </div>
         {:else if preview_url}<img
-            alt={symbol_type === 'micro'
-              ? 'Generated Micro QR code preview'
-              : 'Generated QR code preview'}
+            alt={symbol_type === 'qr'
+              ? 'Generated QR code preview'
+              : symbol_type === 'micro'
+                ? 'Generated Micro QR code preview'
+                : `Generated ${symbol_names[symbol_type]} preview`}
             src={preview_url}
           />
-        {:else}<p class="empty-state">Enter valid content to see your QR code.</p>{/if}
+        {:else}<p class="empty-state">Enter valid content to see your code.</p>{/if}
       </div>
       <p class="preview-note">The downloaded file uses this exact validated preview state.</p>
       <button

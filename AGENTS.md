@@ -1,8 +1,9 @@
 # QR Code Project Notes
 
 This repository contains a self-hostable QR code generator web app. The
-product is a focused utility for entering QR payloads, configuring visual
-options, previewing the result, and downloading generated codes.
+product is a focused utility for entering QR and other two-dimensional
+barcode payloads, configuring visual options, previewing the result,
+and downloading generated codes.
 
 ## Current State
 
@@ -17,7 +18,7 @@ options, previewing the result, and downloading generated codes.
 ## Entry Points
 
 - Backend: Python/FastAPI, with internal HTTP routes for the web UI.
-- Frontend: SvelteKit with TypeScript.
+- Frontend: Svelte with TypeScript and Vite.
 - Deployment: Docker, with Docker Compose as the main self-hosted setup.
 - Python dependency management and tooling: Astral `uv`.
 - Backend source is under `src/qrcode_web/`, frontend source is under

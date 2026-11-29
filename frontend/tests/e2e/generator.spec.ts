@@ -40,7 +40,7 @@ test('generates a URL code and downloads the validated state', async ({ page }) 
 });
 
 test('generates and downloads an explicit Micro QR code', async ({ page }) => {
-  await page.getByRole('combobox', { name: 'QR content type' }).selectOption('text');
+  await page.getByRole('combobox', { name: 'Content type' }).selectOption('text');
   await page.getByRole('textbox', { name: 'Text' }).fill('HELLO');
   await page.getByRole('combobox', { name: 'Code format' }).selectOption('micro');
   await expect(page.getByRole('combobox', { name: 'Error correction' })).toHaveValue('auto');
@@ -50,8 +50,24 @@ test('generates and downloads an explicit Micro QR code', async ({ page }) => {
   expect((await download).suggestedFilename()).toBe('micro-qrcode-text.png');
 });
 
+test('previews and downloads each additional barcode format', async ({ page }) => {
+  const format = page.getByRole('combobox', { name: 'Code format' });
+  for (const [value, name, filename] of [
+    ['data_matrix', 'Data Matrix', 'data-matrix-url.png'],
+    ['pdf417', 'PDF417', 'pdf417-url.png'],
+    ['aztec', 'Aztec', 'aztec-url.png'],
+  ]) {
+    await format.selectOption(value);
+    await expect(page.getByRole('combobox', { name: 'Error correction' })).toBeHidden();
+    await expect(page.getByAltText(`Generated ${name} preview`)).toBeVisible();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Download PNG' }).click();
+    expect((await download).suggestedFilename()).toBe(filename);
+  }
+});
+
 test('validates each first-release payload workflow', async ({ page }) => {
-  const type = page.getByRole('combobox', { name: 'QR content type' });
+  const type = page.getByRole('combobox', { name: 'Content type' });
 
   await type.selectOption('geo');
   await page.getByRole('textbox', { name: 'Latitude' }).fill('40.7128');
@@ -69,7 +85,7 @@ test('validates each first-release payload workflow', async ({ page }) => {
 });
 
 test('imports an editable single-contact vCard', async ({ page }) => {
-  await page.getByRole('combobox', { name: 'QR content type' }).selectOption('vcard');
+  await page.getByRole('combobox', { name: 'Content type' }).selectOption('vcard');
   await page.getByLabel(/^Import contact/).setInputFiles({
     name: 'ada.vcf',
     mimeType: 'text/vcard',
@@ -96,7 +112,7 @@ test('keeps theme changes separate from generated colors', async ({ page }) => {
 
 test('offers keyboard access and a single-column mobile layout', async ({ page }, testInfo) => {
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Skip to QR code settings' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Skip to code settings' })).toBeFocused();
   if (testInfo.project.name === 'mobile-chromium') {
     const workspace = page.locator('.workspace');
     await expect(workspace).toHaveCSS('grid-template-columns', /\d+(\.\d+)?px/);

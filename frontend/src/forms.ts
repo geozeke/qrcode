@@ -1,5 +1,5 @@
 export type PayloadType = 'url' | 'geo' | 'text' | 'wifi' | 'vcard';
-export type SymbolType = 'qr' | 'micro';
+export type SymbolType = 'qr' | 'micro' | 'data_matrix' | 'pdf417' | 'aztec';
 export type OutputFormat = 'png' | 'jpg' | 'svg' | 'pdf';
 export type Theme = 'light' | 'dark';
 

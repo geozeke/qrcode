@@ -72,7 +72,11 @@ just image
 
 This creates the local `qrcode:local` image. The repository's tracked
 Compose files build the checkout by default and use the same tag. Set
-`QR_IMAGE` to apply a custom local tag while building:
+`QR_RENDER_TOKEN_SECRET` to a random secret of at least 32 bytes before
+running either Compose command. For example, copy `.env.example` to
+`.env` and replace its placeholder with the output of
+`openssl rand -hex 32`. Set `QR_IMAGE` to apply a custom local tag
+while building:
 
 ```console
 QR_IMAGE=example.invalid/your-fork/qrcode:dev \
@@ -174,14 +178,15 @@ changing files:
 just changelog
 ```
 
-Prepare a release from a clean release-preparation branch with an
-explicit bare semantic version:
+Prepare a release from a clean release-preparation branch with the next
+bare semantic version. The following example uses `0.4.0`; substitute
+the version being released:
 
 ```console
-just bump 0.2.0
+just bump 0.4.0
 just check
 git add CHANGELOG.md changelogs pyproject.toml uv.lock frontend/package.json frontend/package-lock.json
-git commit -m "chore(release): prepare for 0.2.0"
+git commit -m "chore(release): prepare for 0.4.0"
 ```
 
 The bump command updates both application versions and lockfiles,

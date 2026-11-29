@@ -1,4 +1,4 @@
-"""QR encoding and initial raster/vector export functions."""
+"""Symbol encoding and raster/vector export functions."""
 
 from __future__ import annotations
 
@@ -18,6 +18,7 @@ from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfgen import canvas
 from segno import consts
 
+from qrcode_web.barcodes import Barcode
 from qrcode_web.errors import RequestValidationError, ValidationIssue
 from qrcode_web.exports import PdfOptions
 from qrcode_web.logos import PreparedLogo, logo_placement
@@ -83,8 +84,18 @@ def make_code(
     return code
 
 
+def _symbol_matrix(code: segno.QRCode | Barcode) -> list[tuple[int, ...]]:
+    """Return classified symbol cells with the required quiet zone."""
+    if isinstance(code, Barcode):
+        return code.rows
+    return [
+        tuple(row)
+        for row in code.matrix_iter(border=code.default_border_size, verbose=True)
+    ]
+
+
 def render_png(
-    code: segno.QRCode,
+    code: segno.QRCode | Barcode,
     visual: VisualOptions,
     scale: int = 12,
     module_style: str = "square",
@@ -94,8 +105,8 @@ def render_png(
 
     Parameters
     ----------
-    code : segno.QRCode
-        QR code to render.
+    code : segno.QRCode or Barcode
+        Encoded symbol to render.
     scale : int, default=12
         Integer pixels per module.
 
@@ -111,23 +122,21 @@ def render_png(
 
 
 def _render_raster(
-    code: segno.QRCode,
+    code: segno.QRCode | Barcode,
     visual: VisualOptions,
     scale: int,
     module_style: str,
     logo: PreparedLogo | None,
 ) -> Image.Image:
-    """Render QR modules and external border geometry to a PIL image."""
-    quiet_zone = code.default_border_size
-    matrix = list(code.matrix_iter(scale=1, border=quiet_zone, verbose=True))
-    qr_size = len(matrix) * scale
+    """Render symbol modules and external border geometry to a PIL image."""
+    matrix = _symbol_matrix(code)
     has_border = visual.border_type != "quiet"
     gap = 2 * scale if has_border else 0
     frame = visual.border_width * scale if has_border else 0
     offset = gap + frame
     caption_height = 4 * scale if visual.border_type == "label" else 0
-    width = qr_size + 2 * offset
-    height = qr_size + 2 * offset + caption_height
+    width = len(matrix[0]) * scale + 2 * offset
+    height = len(matrix) * scale + 2 * offset + caption_height
     mode = "RGBA" if visual.transparent else "RGB"
     background = (0, 0, 0, 0) if visual.transparent else visual.background
     image = Image.new(mode, (width, height), background)
@@ -144,7 +153,7 @@ def _render_raster(
                 draw.ellipse((x0, y0, x1, y1), fill=visual.foreground)
             else:
                 draw.rectangle((x0, y0, x1, y1), fill=visual.foreground)
-    if logo is not None:
+    if logo is not None and isinstance(code, segno.QRCode):
         _place_raster_logo(image, code, logo, scale, offset)
     return image
 
@@ -226,7 +235,7 @@ def _draw_raster_frame(
 
 
 def render_svg(
-    code: segno.QRCode,
+    code: segno.QRCode | Barcode,
     visual: VisualOptions,
     scale: int = 12,
     module_style: str = "square",
@@ -236,8 +245,8 @@ def render_svg(
 
     Parameters
     ----------
-    code : segno.QRCode
-        QR code to render.
+    code : segno.QRCode or Barcode
+        Encoded symbol to render.
     scale : int, default=12
         Integer module scale used for SVG geometry.
 
@@ -250,25 +259,23 @@ def render_svg(
 
 
 def _render_svg_geometry(
-    code: segno.QRCode,
+    code: segno.QRCode | Barcode,
     visual: VisualOptions,
     scale: int,
     module_style: str,
     logo: PreparedLogo | None,
 ) -> bytes:
-    """Render classified QR modules and external frame as SVG geometry."""
+    """Render classified symbol modules and external frame as SVG geometry."""
     pixel_scale = scale
     scale = 1
-    quiet_zone = code.default_border_size
-    matrix = list(code.matrix_iter(scale=1, border=quiet_zone, verbose=True))
-    qr_size = len(matrix) * scale
+    matrix = _symbol_matrix(code)
     has_border = visual.border_type != "quiet"
     gap = 2 * scale if has_border else 0
     frame = visual.border_width * scale if has_border else 0
     offset = gap + frame
     caption_height = 4 * scale if visual.border_type == "label" else 0
-    width = qr_size + 2 * offset
-    height = qr_size + 2 * offset + caption_height
+    width = len(matrix[0]) * scale + 2 * offset
+    height = len(matrix) * scale + 2 * offset + caption_height
     root = Element(
         "svg",
         xmlns="http://www.w3.org/2000/svg",
@@ -312,7 +319,7 @@ def _render_svg_geometry(
                     height=str(scale),
                     fill=visual.foreground,
                 )
-    if logo is not None:
+    if logo is not None and isinstance(code, segno.QRCode):
         _add_svg_logo(root, code, logo, scale, offset)
     return cast(bytes, tostring(root, encoding="utf-8", xml_declaration=True))
 
@@ -409,7 +416,7 @@ def _draw_svg_frame(
 
 
 def render_jpg(
-    code: segno.QRCode,
+    code: segno.QRCode | Barcode,
     visual: VisualOptions,
     scale: int = 12,
     module_style: str = "square",
@@ -419,8 +426,8 @@ def render_jpg(
 
     Parameters
     ----------
-    code : segno.QRCode
-        QR code to render.
+    code : segno.QRCode or Barcode
+        Encoded symbol to render.
     scale : int, default=12
         Integer pixels per module.
 
@@ -439,7 +446,7 @@ def render_jpg(
 
 
 def render_pdf(
-    code: segno.QRCode,
+    code: segno.QRCode | Barcode,
     visual: VisualOptions,
     module_style: str = "square",
     logo: PreparedLogo | None = None,
@@ -449,8 +456,8 @@ def render_pdf(
 
     Parameters
     ----------
-    code : segno.QRCode
-        QR code to render.
+    code : segno.QRCode or Barcode
+        Encoded symbol to render.
 
     Returns
     -------
@@ -462,18 +469,18 @@ def render_pdf(
     page_size = A4 if options.page_size == "a4" else letter
     if options.orientation == "landscape":
         page_size = landscape(page_size)
-    quiet_zone = code.default_border_size
-    matrix = [list(row) for row in code.matrix_iter(border=quiet_zone, verbose=True)]
-    module_count = len(matrix)
-    symbol_size = options.symbol_size_mm * mm
-    module_size = symbol_size / module_count
-    if module_size < mm:
+    matrix = _symbol_matrix(code)
+    rows, columns = len(matrix), len(matrix[0])
+    module_size = options.symbol_size_mm * mm / max(rows, columns)
+    minimum_mm = 0.5 if isinstance(code, Barcode) else 1
+    if options.symbol_size_mm < max(rows, columns) * minimum_mm:
         raise RequestValidationError(
             [
                 ValidationIssue(
                     "pdf.symbol_size_mm",
                     "module_size",
-                    "PDF output requires at least one millimeter per module.",
+                    f"PDF output requires at least {minimum_mm} mm per module. "
+                    "Choose a larger symbol size or shorten the content.",
                 )
             ]
         )
@@ -482,8 +489,8 @@ def render_pdf(
     frame = visual.border_width * module_size if has_border else 0
     offset = gap + frame
     border_caption_height = 4 * module_size if visual.border_type == "label" else 0
-    visual_width = symbol_size + 2 * offset
-    visual_height = symbol_size + 2 * offset + border_caption_height
+    visual_width = columns * module_size + 2 * offset
+    visual_height = rows * module_size + 2 * offset + border_caption_height
     page_caption_height = 12 + 4 * mm if options.caption else 0
     margin = options.margin_mm * mm
     usable_width = page_size[0] - 2 * margin
@@ -524,7 +531,8 @@ def render_pdf(
                 ValidationIssue(
                     "pdf.symbol_size_mm",
                     "fit",
-                    "The selected QR size, frame, and captions do not fit the page.",
+                    "The selected symbol size, frame, and captions "
+                    "do not fit the page.",
                 )
             ]
         )
@@ -553,7 +561,7 @@ def render_pdf(
             if not module_type >> 8:
                 continue
             module_x = qr_x + column_index * module_size
-            module_y = qr_y + symbol_size - (row_index + 1) * module_size
+            module_y = qr_y + (rows - row_index - 1) * module_size
             if module_style == "dot" and module_type == consts.TYPE_DATA_DARK:
                 page.circle(
                     module_x + module_size / 2,
@@ -566,7 +574,7 @@ def render_pdf(
                 page.rect(
                     module_x, module_y, module_size, module_size, stroke=0, fill=1
                 )
-    if logo is not None:
+    if logo is not None and isinstance(code, segno.QRCode):
         _draw_pdf_logo(page, code, logo, qr_x, qr_y, module_size)
     if options.caption:
         page.setFillColor(HexColor(visual.foreground))

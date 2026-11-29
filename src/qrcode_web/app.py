@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.base import RequestResponseEndpoint
 
+from qrcode_web.barcodes import BARCODE_FORMATS
 from qrcode_web.errors import RequestValidationError, ValidationIssue
 from qrcode_web.exports import ExportOptions, parse_export_options
 from qrcode_web.logos import (
@@ -38,6 +39,8 @@ from qrcode_web.render_jobs import (
 )
 from qrcode_web.tokens import issue_token, request_fingerprint, verify_token
 from qrcode_web.visuals import VisualOptions, parse_visual_options
+
+_BARCODE_VISUAL = VisualOptions("#000000", "#FFFFFF", False, "quiet", 0, "")
 
 MAX_REQUEST_BYTES = 5 * 1024 * 1024
 _SECURITY_HEADERS = {
@@ -228,6 +231,8 @@ def create_app() -> FastAPI:
             return
         if normalized["symbol_type"] == "micro":
             raise LogoValidationError("Logos are not supported for Micro QR Codes.")
+        if normalized["symbol_type"] != "qr":
+            raise LogoValidationError("Logos require a Standard QR Code.")
         if normalized["module_style"] != "square":
             raise LogoValidationError("Logos require square QR modules.")
         if normalized["error_correction"] != "H":
@@ -278,24 +283,31 @@ def create_app() -> FastAPI:
         payload_type = request.get("payload_type")
         payload = request.get("payload")
         symbol_type = request.get("symbol_type", "qr")
-        default_correction = "auto" if symbol_type == "micro" else "M"
-        error_correction = request.get("error_correction", default_correction)
         module_style = request.get("module_style", "square")
         if not isinstance(payload_type, str) or not isinstance(payload, dict):
             raise RequestValidationError(
-                [ValidationIssue("payload", "required", "Enter QR code content.")]
+                [ValidationIssue("payload", "required", "Enter code content.")]
             )
-        if not isinstance(symbol_type, str) or symbol_type not in {"qr", "micro"}:
+        if not isinstance(symbol_type, str) or symbol_type not in {
+            "qr",
+            "micro",
+            *BARCODE_FORMATS,
+        }:
             raise RequestValidationError(
                 [
                     ValidationIssue(
-                        "symbol_type", "choice", "Choose a supported QR code format."
+                        "symbol_type", "choice", "Choose a supported code format."
                     )
                 ]
             )
-        allowed_correction = (
-            {"auto", "L", "M", "Q"} if symbol_type == "micro" else {"L", "M", "Q", "H"}
-        )
+        is_barcode = symbol_type in BARCODE_FORMATS
+        default_correction = "M" if symbol_type == "qr" else "auto"
+        error_correction = request.get("error_correction", default_correction)
+        allowed_correction = {"L", "M", "Q", "H"}
+        if is_barcode:
+            allowed_correction = {"auto"}
+        elif symbol_type == "micro":
+            allowed_correction = {"auto", "L", "M", "Q"}
         if (
             not isinstance(error_correction, str)
             or error_correction not in allowed_correction
@@ -305,7 +317,7 @@ def create_app() -> FastAPI:
                     ValidationIssue(
                         "error_correction",
                         "choice",
-                        "Choose a correction level supported by this QR code format.",
+                        "Choose a correction level supported by this code format.",
                     )
                 ]
             )
@@ -342,6 +354,26 @@ def create_app() -> FastAPI:
                     )
                 ]
             )
+        if is_barcode and payload_type not in {"url", "text"}:
+            raise RequestValidationError(
+                [
+                    ValidationIssue(
+                        "payload_type",
+                        "unsupported",
+                        "This code format supports website URLs and plain text.",
+                    )
+                ]
+            )
+        if is_barcode and module_style != "square":
+            raise RequestValidationError(
+                [
+                    ValidationIssue(
+                        "module_style",
+                        "unsupported",
+                        "This code format requires its default module geometry.",
+                    )
+                ]
+            )
         if module_style == "dot" and error_correction not in {"Q", "H"}:
             raise RequestValidationError(
                 [
@@ -353,8 +385,29 @@ def create_app() -> FastAPI:
                 ]
             )
         content = normalize_payload(payload_type, payload)
+        if is_barcode and len(content.encode("utf-8")) > 1000:
+            raise RequestValidationError(
+                [
+                    ValidationIssue(
+                        "payload",
+                        "length",
+                        "Content must be at most 1,000 UTF-8 bytes for this format.",
+                    )
+                ]
+            )
         export = parse_export_options(request)
         visual = parse_visual_options(request.get("visual"), export.output_format)
+        if is_barcode and visual != _BARCODE_VISUAL:
+            raise RequestValidationError(
+                [
+                    ValidationIssue(
+                        "visual",
+                        "unsupported",
+                        "This code format uses black on white "
+                        "with its quiet zone only.",
+                    )
+                ]
+            )
         normalized: dict[str, object] = {
             "symbol_type": symbol_type,
             "payload_type": payload_type,
@@ -495,7 +548,10 @@ def create_app() -> FastAPI:
             return error_response(503, "render_busy")
         except RenderTimeoutError:
             return error_response(504, "render_timeout")
-        prefix = "micro-qrcode" if normalized["symbol_type"] == "micro" else "qrcode"
+        symbol_type = str(normalized["symbol_type"])
+        prefix = {"qr": "qrcode", "micro": "micro-qrcode"}.get(
+            symbol_type, symbol_type.replace("_", "-")
+        )
         filename = f"{prefix}-{normalized['payload_type']}.{export.output_format}"
         return Response(
             data,

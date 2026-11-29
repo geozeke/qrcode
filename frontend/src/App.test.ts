@@ -17,7 +17,7 @@ describe('QR generator interface', () => {
   it('exposes labeled controls and accessible preview semantics', async () => {
     render(App);
     expect(screen.getByRole('textbox', { name: 'URL' })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: 'QR content type' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Content type' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Download PNG' })).toBeEnabled());
     expect(screen.getByAltText('Generated QR code preview')).toBeInTheDocument();
@@ -36,7 +36,7 @@ describe('QR generator interface', () => {
   it('serializes Micro QR state and applies its safe controls', async () => {
     render(App);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    await fireEvent.change(screen.getByRole('combobox', { name: 'QR content type' }), {
+    await fireEvent.change(screen.getByRole('combobox', { name: 'Content type' }), {
       target: { value: 'text' },
     });
     await fireEvent.input(screen.getByRole('textbox', { name: 'Text' }), {
@@ -65,10 +65,37 @@ describe('QR generator interface', () => {
     );
   });
 
+  it('clears incompatible content and omits QR settings for additional formats', async () => {
+    render(App);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+    const content = screen.getByRole('combobox', { name: 'Content type' });
+    const format = screen.getByRole('combobox', { name: 'Code format' });
+    await fireEvent.change(content, { target: { value: 'geo' } });
+    await fireEvent.change(format, { target: { value: 'pdf417' } });
+
+    expect(content).toHaveValue('url');
+    expect(screen.getByRole('option', { name: 'Location' })).toBeDisabled();
+    expect(screen.queryByRole('combobox', { name: 'Error correction' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Download PNG' })).toBeDisabled();
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    const request = (fetch as ReturnType<typeof vi.fn>).mock.calls[1][1] as RequestInit;
+    const body = request.body as FormData;
+    const state = JSON.parse(body.get('request') as string);
+    expect(state).toMatchObject({ symbol_type: 'pdf417', payload_type: 'url' });
+    expect(state).not.toHaveProperty('visual');
+    expect(state).not.toHaveProperty('error_correction');
+    expect(state).not.toHaveProperty('module_style');
+    expect(await screen.findByAltText('Generated PDF417 preview')).toBeInTheDocument();
+
+    await fireEvent.change(format, { target: { value: 'qr' } });
+    expect(screen.getByRole('combobox', { name: 'Error correction' })).toHaveValue('M');
+    expect(screen.getByRole('option', { name: 'Location' })).toBeEnabled();
+  });
+
   it('keeps an existing WiFi selection invalid when Micro QR is selected', async () => {
     render(App);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const payloadType = screen.getByRole('combobox', { name: 'QR content type' });
+    const payloadType = screen.getByRole('combobox', { name: 'Content type' });
     await fireEvent.change(payloadType, { target: { value: 'wifi' } });
     await fireEvent.input(screen.getByRole('textbox', { name: 'Network name (SSID)' }), {
       target: { value: 'Office' },
@@ -92,7 +119,7 @@ describe('QR generator interface', () => {
   it('serializes manual vCard fields and requires Standard QR', async () => {
     render(App);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    const payloadType = screen.getByRole('combobox', { name: 'QR content type' });
+    const payloadType = screen.getByRole('combobox', { name: 'Content type' });
     await fireEvent.change(payloadType, { target: { value: 'vcard' } });
     await fireEvent.input(screen.getByRole('textbox', { name: 'Given name' }), {
       target: { value: 'Ada' },
@@ -125,7 +152,7 @@ describe('QR generator interface', () => {
   it('imports a vCard into editable fields without uploading the source file', async () => {
     render(App);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    await fireEvent.change(screen.getByRole('combobox', { name: 'QR content type' }), {
+    await fireEvent.change(screen.getByRole('combobox', { name: 'Content type' }), {
       target: { value: 'vcard' },
     });
     const file = new File(
@@ -153,7 +180,7 @@ describe('QR generator interface', () => {
   it('shows field validation and does not render incomplete content', async () => {
     render(App);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    await fireEvent.change(screen.getByRole('combobox', { name: 'QR content type' }), {
+    await fireEvent.change(screen.getByRole('combobox', { name: 'Content type' }), {
       target: { value: 'text' },
     });
     expect(screen.getByRole('textbox', { name: 'Text' })).toHaveAttribute('aria-invalid', 'true');
@@ -166,7 +193,7 @@ describe('QR generator interface', () => {
   it('rounds high-precision coordinates on blur and in preview requests', async () => {
     render(App);
     await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
-    await fireEvent.change(screen.getByRole('combobox', { name: 'QR content type' }), {
+    await fireEvent.change(screen.getByRole('combobox', { name: 'Content type' }), {
       target: { value: 'geo' },
     });
     const latitude = screen.getByRole('textbox', { name: 'Latitude' });
