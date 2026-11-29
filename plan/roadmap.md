@@ -124,7 +124,11 @@ Candidate formats:
 
 - Compact QR variants: rMQR Code. Micro QR Code is implemented.
 - Retail and linear barcodes: UPC-A, UPC-E, EAN-13, EAN-8, and Code 128.
-- Additional two-dimensional formats: Data Matrix, PDF417, and Aztec.
+
+Data Matrix, PDF417, and Aztec are implemented for URLs and plain
+text. They share a local ZXing-C++ encoder and support PNG, JPG, SVG,
+and PDF. The [user guide](../docs/user-guide.md#data-matrix-pdf417-and-aztec)
+documents their styling and print sizing.
 
 Accepted direction:
 
@@ -137,8 +141,7 @@ Accepted direction:
 
 Design gates:
 
-- Choose the first format based on a concrete user workflow rather than
-  implementing the full candidate list together.
+- Choose the next format based on a concrete user workflow.
 - For UPC-A, decide whether 11-digit input receives a calculated check
   digit and whether human-readable digits are rendered below the code.
 - Evaluate encoder and decoder dependencies for license compatibility,
@@ -286,9 +289,9 @@ The following choices should be made only when their dependent feature
 enters implementation:
 
 - Mapping library, tile provider, and optional geocoding provider.
-- vCard version and multi-address behavior.
+- vCard multi-address behavior.
 - Calendar event scope and timezone representation.
-- First additional code format and its encoder dependency.
+- Next additional code format and its encoder dependency.
 - Public API authentication and versioning model.
 - Reference reverse-proxy authentication integration.
 - Persistent storage engine and retained data categories.

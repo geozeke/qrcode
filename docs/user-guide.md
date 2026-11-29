@@ -2,14 +2,16 @@
 
 ## Create a code
 
-1. Select a content type and enter its required fields.
-2. Choose Standard or Micro QR and configure appearance settings while
-   keeping scan reliability in mind.
+1. Choose a code format.
+2. Select a supported content type, enter its required fields, and
+   configure any available appearance settings.
 3. Wait for the live preview to finish.
 4. Select an export format and download the validated preview.
 
 Changing any field invalidates the previous download until the updated
 preview succeeds. Superseded preview requests are cancelled.
+Selecting Data Matrix, PDF417, or Aztec while an unsupported content
+type is selected switches the content type to Website URL.
 
 ## Content types
 
@@ -68,6 +70,20 @@ smallest M1 symbol when possible and otherwise chooses the strongest
 correction level that does not increase the symbol version. Micro QR
 uses its required two-module quiet zone.
 
+### Data Matrix, PDF417, and Aztec
+
+- Data Matrix produces a compact square or rectangular symbol, useful
+  for inventory identifiers and small labels.
+- PDF417 produces a wider stacked symbol for documents and labels.
+- Aztec produces a square symbol with a central bullseye.
+
+These formats support HTTP(S) URLs and plain text, up to 1,000 UTF-8
+bytes after normalization. The encoder chooses symbol dimensions and
+error correction for the payload. These formats use black-on-white
+output with the format's quiet zone. The app does not print the encoded
+payload below the symbol. PDF exports can include a separate page
+caption.
+
 ## Appearance and logos
 
 Dot modules require Q or H error correction. Logos require square
@@ -81,8 +97,14 @@ never changes generated QR colors.
 
 ## Exports
 
-- PNG supports transparent backgrounds and three digital scales.
+- PNG provides three digital scales and supports transparency for QR.
 - JPG uses an opaque background.
-- SVG preserves vector QR geometry and can use transparency.
+- SVG preserves vector symbol geometry. QR formats can use transparency.
 - PDF provides physical symbol, page, orientation, margin, and caption
   controls.
+
+For Data Matrix, PDF417, and Aztec, PDF size sets the longest side
+including the quiet zone. Printing preserves the symbol's aspect ratio
+and requires at least 0.5 mm per module. QR PDF exports require 1 mm per
+module. If a dense symbol cannot fit at the selected size, preview
+validation prompts you to increase the size or shorten the content.

@@ -1,4 +1,4 @@
-"""Bounded, disposable worker-process execution for QR rendering."""
+"""Bounded, disposable worker-process execution for symbol rendering."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Any, TypeVar
 import anyio
 import anyio.to_process
 
+from qrcode_web.barcodes import BARCODE_FORMATS, encode_barcode
 from qrcode_web.exports import ExportOptions
 from qrcode_web.logos import PreparedLogo
 from qrcode_web.rendering import (
@@ -41,7 +42,11 @@ def render_preview_job(
     logo: PreparedLogo | None,
 ) -> bytes:
     """Render and validate a preview in an isolated worker process."""
-    code = make_code(content, symbol_type, error_correction)
+    code = (
+        encode_barcode(content, symbol_type)
+        if symbol_type in BARCODE_FORMATS
+        else make_code(content, symbol_type, error_correction)
+    )
     if export.output_format == "pdf":
         render_pdf(
             code,
@@ -69,7 +74,11 @@ def render_download_job(
     logo: PreparedLogo | None,
 ) -> tuple[bytes, str]:
     """Render one validated download in an isolated worker process."""
-    code = make_code(content, symbol_type, error_correction)
+    code = (
+        encode_barcode(content, symbol_type)
+        if symbol_type in BARCODE_FORMATS
+        else make_code(content, symbol_type, error_correction)
+    )
     if export.output_format == "png":
         return (
             render_png(

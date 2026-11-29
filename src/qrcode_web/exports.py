@@ -67,9 +67,7 @@ def parse_export_options(request: dict[str, Any]) -> ExportOptions:
     if margin_mm not in {12, 20, 25}:
         raise _issue("pdf.margin_mm", "choice", "Choose a supported PDF margin.")
     if symbol_size_mm not in {50, 75, 100, 125, 150}:
-        raise _issue(
-            "pdf.symbol_size_mm", "choice", "Choose a supported QR symbol size."
-        )
+        raise _issue("pdf.symbol_size_mm", "choice", "Choose a supported symbol size.")
     if not isinstance(caption, str):
         raise _issue("pdf.caption", "type", "Enter a plain-text PDF caption.")
     caption = caption.strip()

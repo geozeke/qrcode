@@ -7,14 +7,16 @@
 />
 
 QR Code Generator is a focused, self-hostable web utility for creating
-scanner-safe Standard and Micro QR codes. Standard QR accepts website
-URLs, geographic coordinates, plain text, WiFi network details, and
-digital business cards; Micro QR supports short URL, location, and
-plain-text payloads.
+Standard QR, Micro QR, Data Matrix, PDF417, and Aztec codes. Standard
+QR accepts website URLs, geographic coordinates, plain text, WiFi
+network details, and digital business cards. Micro QR supports short
+URLs, locations, and plain text. Data Matrix, PDF417, and Aztec support
+website URLs and plain text.
 
-Generated codes can use square or dot modules, configurable colors,
-frames, captions, and an optional logo. Exports are available as PNG,
-JPG, SVG, and PDF.
+Standard QR supports dot modules and optional logos. Both QR formats
+support custom colors and frames. Data Matrix, PDF417, and Aztec use
+black symbols on white backgrounds. Exports are available as PNG, JPG,
+SVG, and PDF.
 
 ## Privacy model
 
@@ -35,7 +37,7 @@ appropriate.
 ## Continue
 
 - [Install and run the application](getting-started.md)
-- [Create and export QR codes](user-guide.md)
+- [Create and export codes](user-guide.md)
 - [Deploy behind a reverse proxy](deployment.md)
 - [Set up a development environment](development.md)
 - [Read the active changelog](https://github.com/geozeke/qrcode/blob/main/CHANGELOG.md)
