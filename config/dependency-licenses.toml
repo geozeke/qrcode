@@ -41,7 +41,7 @@ vitest = "MIT"
 [containers]
 "ghcr.io/astral-sh/uv:0.13.10" = "Apache-2.0 OR MIT"
 "nginx:1.29-alpine" = "BSD-2-Clause"
-"node:22-alpine" = "MIT"
+"node:26-alpine" = "MIT"
 "python:3.14-slim" = "PSF-2.0"
 
 [tools]
