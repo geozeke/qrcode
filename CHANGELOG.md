@@ -6,6 +6,18 @@ format is based on
 project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] - 2026-12-08
+
+[Compare with 0.4.0](https://github.com/geozeke/qrcode/compare/v0.4.0...v0.4.1)
+
+### Dependencies
+
+- *(deps-dev)* Bump types-reportlab (#193) ([464517c](https://github.com/geozeke/qrcode/commit/464517cab73b95152b930571f4de5c3766ffb65d))
+- *(deps)* Bump the python-dependencies group across 1 directory with 6 updates (#192) ([ef2bb36](https://github.com/geozeke/qrcode/commit/ef2bb362aa00ed412a9836433d431357bc44219b))
+- *(deps)* Bump node from 22-alpine to 26-alpine ([085277d](https://github.com/geozeke/qrcode/commit/085277dab638207cba16d096cef1c8d9c0205de8))
+- *(deps)* Bump astral-sh/setup-uv from 10.4.0 to 10.4.2 ([8025b22](https://github.com/geozeke/qrcode/commit/8025b2201b98f55dae596efed1c2759670765f2c))
+- *(deps-dev)* Bump the frontend-dependencies group across 1 directory with 8 updates ([4838b70](https://github.com/geozeke/qrcode/commit/4838b702d4968f11eacb273b882ff53ffa315150))
+
 ## [0.4.0] - 2026-11-30
 
 [Compare with 0.3.12](https://github.com/geozeke/qrcode/compare/v0.3.12...v0.4.0)
