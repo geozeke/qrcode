@@ -1018,7 +1018,7 @@ wheels = [
 
 [[package]]
 name = "qrcode-web"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "anyio" },
