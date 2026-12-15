@@ -6,6 +6,20 @@ format is based on
 project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.2] - 2026-12-15
+
+[Compare with 0.4.1](https://github.com/geozeke/qrcode/compare/v0.4.1...v0.4.2)
+
+### Deployment & Operations
+
+- Update uv to 0.13.14 ([b1769ca](https://github.com/geozeke/qrcode/commit/b1769ca91e47823223a6a0182835acda789bd6bd))
+
+### Dependencies
+
+- *(deps)* Bump the python-dependencies group with 7 updates (#201) ([70463e6](https://github.com/geozeke/qrcode/commit/70463e622cc5c6b9ff6c5ec91bee67bf54a71e08))
+- *(deps)* Bump github/codeql-action from 4.39.5 to 4.39.6 ([fbea62b](https://github.com/geozeke/qrcode/commit/fbea62b88e360378ecbfb38459ecf8d0e7563675))
+- *(deps-dev)* Bump the frontend-dependencies group across 1 directory with 7 updates ([2646adb](https://github.com/geozeke/qrcode/commit/2646adb4b2849ee6a02ef18046ff91bf728c8524))
+
 ## [0.4.1] - 2026-12-08
 
 [Compare with 0.4.0](https://github.com/geozeke/qrcode/compare/v0.4.0...v0.4.1)
