@@ -280,9 +280,9 @@ Docker Compose, and GitHub Actions updates also remain individual.
 
 ## Updating uv
 
-GitHub Actions installs the highest available uv `0.13.x` release at the
+GitHub Actions installs the highest available uv `0.14.x` release at the
 time each job starts. Every `astral-sh/setup-uv` step uses the shared
-`>=0.13.4,<0.14` range, so compatible patch releases reach CI without a
+`>=0.14.0,<0.15` range, so compatible patch releases reach CI without a
 repository change. Raising the minimum version or adopting a new minor
 release requires updating every workflow input together and running
 `just check`.
